@@ -19,15 +19,44 @@ require $_SERVER['DOCUMENT_ROOT'].'/api/private/vendors/Parsedown.php';
 
 try
 {
-	$pdo = new PDO('mysql:host='.SITE_CONFIG["database"]["host"].';dbname='.SITE_CONFIG["database"]["schema"], SITE_CONFIG["database"]["username"], SITE_CONFIG["database"]["password"]);
+	$pdo = new PDO('mysql:host='.SITE_CONFIG["database"]["host"].';dbname='.SITE_CONFIG["database"]["schema"], SITE_CONFIG["database"]["username"], SITE_CONFIG["database"]["password"], array(PDO::ATTR_TIMEOUT => 3));
 	$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 }
 catch(PDOException $e)
 {
-	die("Connection to ".SITE_CONFIG["site"]["name"]." terminated: Database connection to '".SITE_CONFIG["database"]["schema"]."' at ".SITE_CONFIG["database"]["host"]." failed: ".$e->getMessage());
+	// database offline: respond with a real 502 so Cloudflare/load balancers and
+	// the status site see the site as down instead of a 200 with an error text
+	http_response_code(502);
+	header("content-type: text/html; charset=utf-8");
+	header("retry-after: 30");
+	die("502 Bad Gateway\n\nConnection to ".SITE_CONFIG["site"]["name"]." terminated: Database connection to '".SITE_CONFIG["database"]["schema"]."' at ".SITE_CONFIG["database"]["host"]." failed: ".$e->getMessage());
 }
 
 require $_SERVER['DOCUMENT_ROOT'].'/api/private/pagebuilder.php';
+
+/**
+ * Public domain used in URLs handed to the client/launcher.
+ * Falls back to the request host so local development keeps working.
+ */
+function siteDomain()
+{
+	if (!empty(SITE_CONFIG["site"]["domain"])) return SITE_CONFIG["site"]["domain"];
+	return $_SERVER["HTTP_HOST"] ?? "127.0.0.1:8080";
+}
+
+function siteUrl($insecure = false)
+{
+	return ($insecure ? "http" : "https") . "://" . siteDomain();
+}
+
+/** Absolute URL for the current request (honours the tunnel's forwarded proto). */
+function siteBaseUrl()
+{
+	$https = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off")
+		|| (($_SERVER["HTTP_X_FORWARDED_PROTO"] ?? "") === "https");
+	return ($https ? "https" : "http") . "://" . ($_SERVER["HTTP_HOST"] ?? siteDomain());
+}
+
 
 if(getIPAddress() == "76.190.219.176")
 {
@@ -668,7 +697,7 @@ class users
 
 			case 3:
 				$userInfo = self::getUserInfoFromUid(SESSION["userId"]);
-				return "You joined Mercury on " . date("n/j/Y", $userInfo->joined);
+				return "You joined " . SITE_CONFIG["site"]["name"] . " on " . date("n/j/Y", $userInfo->joined);
 				break;
 
 			case 4: 

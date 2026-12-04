@@ -5,7 +5,7 @@ pageBuilder::buildHeader();
 ?>
 <div class="app py-4 container">
    <div class="jumbotron shadow-sm">
-      <h1 class="display-4"><img height="64" width="64" src="/img/mercury.png"> <?=SITE_CONFIG["site"]["name"]?> Privacy Policy</h1>
+      <h1 class="display-4"><img height="56" width="54" src="/img/eclipse.png"> <?=SITE_CONFIG["site"]["name"]?> Privacy Policy</h1>
    </div>
    <div class="card shadow-sm" style="border-radius: 0px;">
       <div class="card-body">
@@ -21,7 +21,7 @@ pageBuilder::buildHeader();
         We require your IP address to interact with the game client and we may use it as an identifier to prevent unauthorized access. 
         We also require your user agent for account security.
         </p>
-        <p>Mercury does not provide any third party with your information, but services we use on-site may collect analytics (e.g. ads)</p>
+        <p><?=SITE_CONFIG["site"]["name"]?> does not provide any third party with your information, but services we use on-site may collect analytics (e.g. ads)</p>
         <h4 class="font-weight-normal">Additional information</h4>
         <p>
         We require cookies for the main site to function, mainly your session cookie - which helps us identify your account.
